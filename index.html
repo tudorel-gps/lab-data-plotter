@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f0e6" />
+    <meta
+      name="description"
+      content="A free, private, client-side graph plotter for physics and electronics labs, with least-squares fits and a printable millimetre graph-paper guide."
+    />
+    <title>Lab Data Plotter — fits, graphs &amp; graph-paper guides</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4652'/%3E%3Cpath d='M14 49V15M14 49h36' stroke='%23f4f0e6' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M20 41l9-11 8 5 11-17' fill='none' stroke='%23e07a4f' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='29' cy='30' r='3' fill='%23f4f0e6'/%3E%3Ccircle cx='37' cy='35' r='3' fill='%23f4f0e6'/%3E%3Ccircle cx='48' cy='18' r='3' fill='%23f4f0e6'/%3E%3C/svg%3E"
+    />
+    <style id="print-page-style"></style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="#">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" focusable="false">
+              <path d="M7 32V8M7 32h26" />
+              <path class="brand-plot" d="M11 27l6-7 5 3 8-12" />
+              <circle cx="17" cy="20" r="1.8" />
+              <circle cx="22" cy="23" r="1.8" />
+              <circle cx="30" cy="11" r="1.8" />
+            </svg>
+          </span>
+          <span>
+            <strong>Lab Data Plotter</strong>
+            <small>graphs that make sense on paper</small>
+          </span>
+        </a>
+        <nav class="site-nav" aria-label="Page sections">
+          <a href="#data">Data</a>
+          <a href="#fit">Fit</a>
+          <a href="#graph">Graph</a>
+          <a href="#guide">Paper guide</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="page">
+      <section class="intro" aria-labelledby="intro-title">
+        <div class="intro-copy">
+          <p class="eyebrow">For physics &amp; electronics students</p>
+          <h1 id="intro-title">From measurements to a graph you can draw by hand.</h1>
+          <p class="intro-lede">
+            Paste your data, fit a line, export a clean plot — then print a millimetre
+            grid with the axes already worked out for your graph paper.
+          </p>
+          <div class="intro-actions">
+            <a class="button button-primary" href="#data">Start with data</a>
+            <a class="button button-ghost" href="#guide">See the paper guide</a>
+          </div>
+        </div>
+        <aside class="privacy-card" aria-label="Privacy and licensing">
+          <div class="privacy-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3l7 3v5c0 4.5-2.9 8.2-7 10-4.1-1.8-7-5.5-7-10V6l7-3z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+          </div>
+          <p><strong>Private by design.</strong> Your data stays in this browser — no account, no server, no tracking, no cookies.</p>
+          <p class="privacy-meta">Free · Open source · MIT</p>
+        </aside>
+      </section>
+
+      <div class="workspace-grid">
+        <section id="data" class="card data-card" aria-labelledby="data-title">
+          <div class="card-head">
+            <div>
+              <p class="kicker">01 · Data</p>
+              <h2 id="data-title">Your measurements</h2>
+            </div>
+            <button type="button" class="button button-quiet button-small" id="reset-data">Reset</button>
+          </div>
+
+          <div class="label-editor">
+            <label class="field field-wide">
+              <span>Graph title <em>optional</em></span>
+              <input id="graph-title" type="text" autocomplete="off" placeholder="e.g. Ohm's law: voltage vs current" />
+            </label>
+            <div class="label-editor-row">
+              <label class="field">
+                <span>X name</span>
+                <input id="x-name" type="text" autocomplete="off" placeholder="I" />
+              </label>
+              <label class="field field-unit">
+                <span>Unit</span>
+                <input id="x-unit" type="text" autocomplete="off" placeholder="mA" />
+              </label>
+            </div>
+            <div class="label-editor-row">
+              <label class="field">
+                <span>Y name</span>
+                <input id="y-name" type="text" autocomplete="off" placeholder="U" />
+              </label>
+              <label class="field field-unit">
+                <span>Unit</span>
+                <input id="y-unit" type="text" autocomplete="off" placeholder="V" />
+              </label>
+            </div>
+          </div>
+
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Measurement table">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="row-number"><span class="sr-only">Row</span>#</th>
+                  <th scope="col"><span id="x-column-label">x</span></th>
+                  <th scope="col"><span id="y-column-label">y</span></th>
+                  <th scope="col" class="error-column"><span id="x-error-label">± δx</span></th>
+                  <th scope="col" class="error-column"><span id="y-error-label">± δy</span></th>
+                  <th scope="col" class="row-action"><span class="sr-only">Remove</span></th>
+                </tr>
+              </thead>
+              <tbody id="data-body"></tbody>
+            </table>
+          </div>
+          <div class="table-actions">
+            <button type="button" class="button button-small button-soft" id="add-row">+ Add row</button>
+            <button type="button" class="button button-small button-quiet" id="clear-rows">Clear values</button>
+            <p class="table-status" id="data-status" aria-live="polite"></p>
+          </div>
+
+          <details class="paste-panel" id="paste-panel">
+            <summary>
+              <span>Paste from Excel or CSV</span>
+              <small>2–4 columns</small>
+            </summary>
+            <div class="paste-body">
+              <p class="hint">Copy cells straight from a spreadsheet. Columns can be x, y, x-error, y-error. A header row is detected automatically.</p>
+              <label class="sr-only" for="paste-area">Pasted data</label>
+              <textarea id="paste-area" rows="6" spellcheck="false" placeholder="U [V]&#9;I [mA]&#10;0.49&#9;5.0&#10;0.99&#9;10.0&#10;1.51&#9;15.0"></textarea>
+              <div class="paste-actions">
+                <button type="button" class="button button-small button-primary" id="import-paste">Import data</button>
+                <span class="hint" id="paste-status" aria-live="polite"></span>
+              </div>
+            </div>
+          </details>
+
+          <div class="examples">
+            <span>Try an example:</span>
+            <button type="button" class="example-button" data-example="ohm">Ohm's law</button>
+            <button type="button" class="example-button" data-example="capacitor">Capacitor discharge</button>
+          </div>
+          <p class="save-note" id="save-status" aria-live="polite">Autosaves in this browser</p>
+        </section>
+
+        <section id="fit" class="card fit-card" aria-labelledby="fit-title">
+          <div class="card-head">
+            <div>
+              <p class="kicker">02 · Analysis</p>
+              <h2 id="fit-title">Least-squares fit</h2>
+            </div>
+            <span class="badge" id="fit-weight-badge">Unweighted</span>
+          </div>
+
+          <fieldset class="model-picker">
+            <legend class="sr-only">Choose a fit model</legend>
+            <label class="model-option">
+              <input type="radio" name="fit-model" value="linear" checked />
+              <span class="model-copy"><strong>Linear</strong><span class="model-formula" data-tex="y = ax + b"></span></span>
+            </label>
+            <label class="model-option">
+              <input type="radio" name="fit-model" value="proportional" />
+              <span class="model-copy"><strong>Proportional</strong><span class="model-formula" data-tex="y = ax"></span></span>
+            </label>
+            <label class="model-option">
+              <input type="radio" name="fit-model" value="exponential" />
+              <span class="model-copy"><strong>Exponential</strong><span class="model-formula" data-tex="y = Ae^{bx}"></span></span>
+            </label>
+            <label class="model-option">
+              <input type="radio" name="fit-model" value="power" />
+              <span class="model-copy"><strong>Power</strong><span class="model-formula" data-tex="y = Ax^{b}"></span></span>
+            </label>
+            <label class="model-option">
+              <input type="radio" name="fit-model" value="logarithmic" />
+              <span class="model-copy"><strong>Log</strong><span class="model-formula" data-tex="y = a\ln x + b"></span></span>
+            </label>
+          </fieldset>
+
+          <div id="fit-empty" class="empty-state">
+            <span class="empty-graphic" aria-hidden="true"></span>
+            <p>Enter at least two complete x–y pairs to see a fit.</p>
+          </div>
+
+          <div id="fit-output" hidden>
+            <div class="fit-equation" id="fit-equation" role="group" aria-label="Fitted equation"></div>
+            <div class="coefficient-grid" id="fit-coefficients"></div>
+            <div class="fit-meta" id="fit-meta"></div>
+            <div class="warning-list" id="fit-warnings" aria-live="polite"></div>
+            <details class="method-details">
+              <summary>How this fit is calculated</summary>
+              <div class="method-body">
+                <p id="fit-method-intro"></p>
+                <div class="method-formula" id="fit-method-formula"></div>
+                <p class="hint">Fits use y-errors as weights when every plotted point has one. X-errors are shown on the graph but are not used in the fit.</p>
+              </div>
+            </details>
+          </div>
+        </section>
+      </div>
+
+      <section id="graph" class="card graph-card" aria-labelledby="graph-title">
+        <div class="card-head graph-head">
+          <div>
+            <p class="kicker">03 · Graph</p>
+            <h2 id="graph-title">The plot</h2>
+          </div>
+          <div class="button-row">
+            <button type="button" class="button button-small button-soft" id="export-svg" disabled>Export SVG</button>
+            <button type="button" class="button button-small button-primary" id="export-png" disabled>Export PNG</button>
+          </div>
+        </div>
+        <div class="chart-frame" id="chart-frame">
+          <div id="chart-host"></div>
+        </div>
+        <p class="chart-note">Error bars are drawn from your ± columns. The fit line is clipped to the plotted range.</p>
+      </section>
+
+      <section id="guide" class="card guide-card" aria-labelledby="guide-title">
+        <div class="card-head">
+          <div>
+            <p class="kicker">04 · Graph-paper guide</p>
+            <h2 id="guide-title">Scale it for millimetre paper</h2>
+          </div>
+          <span class="badge badge-warm" id="paper-badge">A4 portrait</span>
+        </div>
+        <p class="guide-lede">
+          Automatic scales use whole centimetre squares, so every major grid line gets a clean
+          number. Print the guide at 100% or copy the scale onto your own graph paper.
+        </p>
+
+        <div class="guide-layout">
+          <div class="guide-controls">
+            <div class="control-grid">
+              <label class="field">
+                <span>Paper</span>
+                <select id="paper-size">
+                  <option value="A4">A4 · 210 × 297 mm</option>
+                  <option value="A5">A5 · 148 × 210 mm</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Orientation</span>
+                <select id="paper-orientation">
+                  <option value="portrait">Portrait</option>
+                  <option value="landscape">Landscape</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Usable width <em>mm</em></span>
+                <input id="paper-width" type="number" inputmode="decimal" min="60" max="500" step="1" />
+              </label>
+              <label class="field">
+                <span>Usable height <em>mm</em></span>
+                <input id="paper-height" type="number" inputmode="decimal" min="60" max="500" step="1" />
+              </label>
+            </div>
+
+            <div class="zero-options">
+              <label class="check-row"><input type="checkbox" id="zero-x" /> Start x-axis at 0</label>
+              <label class="check-row"><input type="checkbox" id="zero-y" /> Start y-axis at 0</label>
+            </div>
+
+            <div class="scale-card">
+              <div class="scale-card-head">
+                <span>Scale plan</span>
+                <span id="plot-field-label">Plot field</span>
+              </div>
+              <div class="scale-axis">
+                <span class="scale-swatch scale-x" aria-hidden="true"></span>
+                <div>
+                  <strong>Horizontal</strong>
+                  <p id="guide-x-scale">1 cm = —</p>
+                  <small id="guide-x-range">—</small>
+                </div>
+              </div>
+              <div class="scale-axis">
+                <span class="scale-swatch scale-y" aria-hidden="true"></span>
+                <div>
+                  <strong>Vertical</strong>
+                  <p id="guide-y-scale">1 cm = —</p>
+                  <small id="guide-y-range">—</small>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-warnings" id="guide-warnings" aria-live="polite"></div>
+
+            <ol class="guide-steps">
+              <li>Print at <strong>100% / actual size</strong>. Check that ten small squares measure 10 mm.</li>
+              <li>Mark the axis values shown; label both axes with names and units.</li>
+              <li>Plot each point, add error bars, then sketch the trend by hand.</li>
+            </ol>
+
+            <div class="button-row guide-buttons">
+              <button type="button" class="button button-primary" id="print-guide">Print guide</button>
+              <button type="button" class="button button-soft" id="export-guide-svg">SVG</button>
+              <button type="button" class="button button-soft" id="export-guide-png">PNG</button>
+            </div>
+          </div>
+
+          <div class="paper-stage">
+            <div class="paper-stage-head">
+              <span>Paper preview</span>
+              <span>1 mm grid · 1 cm major</span>
+            </div>
+            <div class="paper-scroll">
+              <div class="paper-sheet" id="guide-svg-host"></div>
+            </div>
+            <p class="paper-caption">The preview shows the full sheet. Labels sit outside the plotting grid.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="privacy-footer" aria-labelledby="privacy-title">
+        <div>
+          <p class="kicker">Privacy</p>
+          <h2 id="privacy-title">No data leaves this browser.</h2>
+        </div>
+        <p>
+          There is no backend, no sign-in, no analytics and no cookies. Data and settings are
+          stored only in this browser's local storage so you can pick up where you left off.
+          Use <strong>Reset</strong> to erase them.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Lab Data Plotter · Free &amp; open source under the MIT licence.</p>
+      <p>Built for lab notebooks, not logins.</p>
+    </footer>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

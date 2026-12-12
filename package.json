@@ -1,0 +1,23 @@
+{
+  "name": "lab-data-plotter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A free, private, client-side data plotter for physics and electronics students.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "katex": "^0.16.22"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.4"
+  }
+}
