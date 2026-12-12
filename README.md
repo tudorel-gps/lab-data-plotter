@@ -1,10 +1,13 @@
 # Lab Data Plotter
 
+[![CI](https://github.com/tudorel-gps/lab-data-plotter/actions/workflows/ci.yml/badge.svg)](https://github.com/tudorel-gps/lab-data-plotter/actions/workflows/ci.yml)
+
 A free, private, client‑side plotting tool for physics and electronics students.
 Paste measurements, fit a curve, export a clean SVG or PNG, and print a
 millimetre graph‑paper guide whose axes are already scaled for you.
 
-Live site: **<https://lab.tefitzco.com>**
+Repository: **<https://github.com/tudorel-gps/lab-data-plotter>**  
+Deployment target: **<https://lab.tefitzco.com>**
 
 ## What it does
 
