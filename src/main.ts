@@ -4,7 +4,8 @@ import './style.css';
 import type { AppState, DataRow, FitModel, FitPoint, PaperSize } from './types';
 import { FIT_MODELS } from './types';
 import { collectPoints } from './lib/points';
-import { parsePastedData } from './lib/csv';
+import { parsePastedData, type ParsedPaste } from './lib/csv';
+import { defaultChoice, fewValues, parseCsvTable, selectColumns, type ColumnChoice, type CsvTable } from './lib/csvTable';
 import { blankRow, EXAMPLES, exampleDataset } from './lib/datasets';
 import { performFit, type FitResult } from './lib/math';
 import { buildFitPresentation } from './lib/presentation';
@@ -19,6 +20,7 @@ import {
 } from './lib/storage';
 import {
   computeGraphPaperPlan,
+  pointsInMm,
   formatScaleNumber,
   type GraphPaperPlan,
 } from './lib/graphPaper';
@@ -57,6 +59,20 @@ const ui = {
   pasteArea: byId<HTMLTextAreaElement>('paste-area'),
   pasteStatus: byId<HTMLSpanElement>('paste-status'),
   importPaste: byId<HTMLButtonElement>('import-paste'),
+  csvFile: byId<HTMLInputElement>('csv-file'),
+  csvChooser: byId<HTMLDivElement>('csv-chooser'),
+  csvSummary: byId<HTMLParagraphElement>('csv-summary'),
+  csvX: byId<HTMLSelectElement>('csv-x'),
+  csvY: byId<HTMLSelectElement>('csv-y'),
+  csvXErr: byId<HTMLSelectElement>('csv-xerr'),
+  csvYErr: byId<HTMLSelectElement>('csv-yerr'),
+  csvWhereField: byId<HTMLLabelElement>('csv-where-field'),
+  csvWhereLabel: byId<HTMLSpanElement>('csv-where-label'),
+  csvWhere: byId<HTMLSelectElement>('csv-where'),
+  csvPreview: byId<HTMLTableElement>('csv-preview'),
+  csvImport: byId<HTMLButtonElement>('csv-import'),
+  csvCancel: byId<HTMLButtonElement>('csv-cancel'),
+  csvStatus: byId<HTMLSpanElement>('csv-status'),
   fitEmpty: byId<HTMLDivElement>('fit-empty'),
   fitOutput: byId<HTMLDivElement>('fit-output'),
   fitEquation: byId<HTMLDivElement>('fit-equation'),
@@ -413,6 +429,7 @@ function updateGuide(points: FitPoint[]): void {
   ui.guideYScale.textContent = `1 cm = ${formatScaleNumber(plan.y.perCm)}${state.dataset.yUnit ? ` ${state.dataset.yUnit}` : ''}  ·  1 mm = ${formatScaleNumber(plan.y.perMm)}${state.dataset.yUnit ? ` ${state.dataset.yUnit}` : ''}`;
   ui.guideXRange.textContent = `${formatAxisValue(plan.x.min)} → ${formatAxisValue(plan.x.max)}${state.dataset.xUnit ? ` ${state.dataset.xUnit}` : ''} (${plan.x.cmCount} cm)`;
   ui.guideYRange.textContent = `${formatAxisValue(plan.y.min)} → ${formatAxisValue(plan.y.max)}${state.dataset.yUnit ? ` ${state.dataset.yUnit}` : ''} (${plan.y.cmCount} cm)`;
+  renderPointsMm(plan, points);
   ui.guideWarnings.replaceChildren();
   for (const warning of plan.warnings) {
     const div = document.createElement('div');
@@ -420,6 +437,24 @@ function updateGuide(points: FitPoint[]): void {
     div.textContent = warning;
     ui.guideWarnings.appendChild(div);
   }
+}
+
+/** The table of points in millimetres from the grid's bottom-left corner, to the nearest 0.5 mm. */
+function renderPointsMm(plan: GraphPaperPlan, points: FitPoint[]): void {
+  const half = (mm: number) => (Math.round(mm * 2) / 2).toFixed(1);
+  byId<HTMLTableCellElement>('points-mm-x').textContent = joinLabel(state.dataset.xName || 'x', state.dataset.xUnit);
+  byId<HTMLTableCellElement>('points-mm-y').textContent = joinLabel(state.dataset.yName || 'y', state.dataset.yUnit);
+  const rows = pointsInMm(plan, points).map((p, k) => {
+    const tr = document.createElement('tr');
+    for (const text of [String(k + 1), formatAxisValue(p.x), formatAxisValue(p.y), half(p.fromLeftMm), half(p.fromBottomMm)]) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      tr.append(td);
+    }
+    return tr;
+  });
+  byId<HTMLTableSectionElement>('points-mm-body').replaceChildren(...rows);
+  byId<HTMLDetailsElement>('points-mm-box').hidden = points.length === 0;
 }
 
 function renderAll(): void {
@@ -550,6 +585,136 @@ function importPaste(): void {
     return;
   }
   const data = result.data;
+  applyImported(data);
+  ui.pasteStatus.textContent = `Imported ${data.count} row${data.count === 1 ? '' : 's'}${data.hadHeader ? ' with column labels' : ''}.`;
+  ui.pasteArea.value = '';
+  showToast(`Imported ${data.count} data row${data.count === 1 ? '' : 's'}.`);
+}
+
+// ---- Opening a CSV file (shared Tefitzco CSV format) ----
+
+let csvTable: CsvTable | null = null;
+let csvName = '';
+
+function columnOptions(select: HTMLSelectElement, table: CsvTable, chosen: number, optional: boolean): void {
+  const options: HTMLOptionElement[] = [];
+  if (optional) options.push(new Option('none', '-1', false, chosen === -1));
+  table.columns.forEach((column, k) => {
+    const label = column.header || column.name;
+    options.push(new Option(label, String(k), false, k === chosen));
+  });
+  select.replaceChildren(...options);
+}
+
+function currentChoice(): ColumnChoice {
+  const choice: ColumnChoice = {
+    x: Number(ui.csvX.value),
+    y: Number(ui.csvY.value),
+    xErr: Number(ui.csvXErr.value),
+    yErr: Number(ui.csvYErr.value),
+  };
+  if (!ui.csvWhereField.hidden && ui.csvWhere.value !== '') {
+    const [column, value] = ui.csvWhere.value.split(':').map(Number);
+    if (column !== undefined && value !== undefined && column >= 0) choice.where = { column, value };
+  }
+  return choice;
+}
+
+function renderCsvPreview(): void {
+  if (!csvTable) return;
+  const choice = currentChoice();
+  const chosen = new Set([choice.x, choice.y, choice.xErr, choice.yErr]);
+  const head = document.createElement('tr');
+  csvTable.columns.forEach((column, k) => {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = column.header || column.name;
+    if (chosen.has(k)) th.className = 'chosen';
+    head.append(th);
+  });
+  const body: HTMLTableRowElement[] = [];
+  for (let i = 0; i < Math.min(5, csvTable.rows); i += 1) {
+    const tr = document.createElement('tr');
+    csvTable.columns.forEach((column, k) => {
+      const td = document.createElement('td');
+      td.textContent = String(column.values[i]);
+      if (chosen.has(k)) td.className = 'chosen';
+      tr.append(td);
+    });
+    body.push(tr);
+  }
+  const thead = document.createElement('thead');
+  thead.append(head);
+  const tbody = document.createElement('tbody');
+  tbody.append(...body);
+  ui.csvPreview.replaceChildren(thead, tbody);
+  const result = selectColumns(csvTable, choice);
+  ui.csvStatus.textContent = result.ok ? `${result.data.count} points with this choice.` : result.error;
+  ui.csvImport.disabled = !result.ok;
+}
+
+function openCsvTable(table: CsvTable, name: string): void {
+  csvTable = table;
+  csvName = name;
+  const choice = defaultChoice(table);
+  columnOptions(ui.csvX, table, choice.x, false);
+  columnOptions(ui.csvY, table, choice.y, false);
+  columnOptions(ui.csvXErr, table, choice.xErr, true);
+  columnOptions(ui.csvYErr, table, choice.yErr, true);
+  // A column with a few distinct values (a .step parameter, a run number) can pick one run.
+  const whereOptions: HTMLOptionElement[] = [new Option('all rows', '', false, !choice.where)];
+  table.columns.forEach((column, k) => {
+    const values = fewValues(column);
+    if (!values || k === choice.x || k === choice.y) return;
+    for (const value of values) {
+      const selected = choice.where?.column === k && choice.where.value === value;
+      whereOptions.push(new Option(`${column.name} = ${value}`, `${k}:${value}`, false, selected));
+    }
+  });
+  ui.csvWhere.replaceChildren(...whereOptions);
+  ui.csvWhereField.hidden = whereOptions.length === 1;
+  ui.csvWhereLabel.textContent = 'Rows';
+  const source = table.comments.find((c) => c.startsWith('source:'));
+  ui.csvSummary.textContent = `${name}: ${table.rows} row${table.rows === 1 ? '' : 's'}, ${table.columns.length} columns${source ? ` · ${source}` : ''}. Choose the columns to use.`;
+  ui.csvChooser.hidden = false;
+  renderCsvPreview();
+}
+
+function closeCsvChooser(): void {
+  csvTable = null;
+  ui.csvChooser.hidden = true;
+  ui.csvFile.value = '';
+}
+
+async function openCsvFile(file: File): Promise<void> {
+  if (/\.raw$/i.test(file.name)) {
+    showToast('LTspice .raw files open in Tefitzco Plot (plot.tefitzco.com); export a CSV there and open it here.', true);
+    ui.csvFile.value = '';
+    return;
+  }
+  const result = parseCsvTable(await file.text());
+  if (!result.ok) {
+    showToast(`${file.name}: ${result.error}`, true);
+    ui.csvFile.value = '';
+    return;
+  }
+  openCsvTable(result.table, file.name);
+}
+
+function importCsvChoice(): void {
+  if (!csvTable) return;
+  const result = selectColumns(csvTable, currentChoice());
+  if (!result.ok) {
+    ui.csvStatus.textContent = result.error;
+    return;
+  }
+  applyImported(result.data);
+  showToast(`Imported ${result.data.count} points from ${csvName}.`);
+  closeCsvChooser();
+}
+
+/** Puts imported rows and labels into the dataset and redraws everything. */
+function applyImported(data: ParsedPaste): void {
   const previousAutoTitle = `${joinLabel(state.dataset.yName, state.dataset.yUnit)} vs ${joinLabel(state.dataset.xName, state.dataset.xUnit)}`;
   const exampleTitles = new Set(EXAMPLES.map((example) => example.title));
   const titleWasAutomatic =
@@ -569,9 +734,6 @@ function importPaste(): void {
   renderAll();
   dirty = true;
   persistNow();
-  ui.pasteStatus.textContent = `Imported ${data.count} row${data.count === 1 ? '' : 's'}${data.hadHeader ? ' with column labels' : ''}.`;
-  ui.pasteArea.value = '';
-  showToast(`Imported ${data.count} data row${data.count === 1 ? '' : 's'}.`);
 }
 
 function loadExample(id: string): void {
@@ -670,6 +832,15 @@ function attachEvents(): void {
   });
 
   ui.importPaste.addEventListener('click', importPaste);
+  ui.csvFile.addEventListener('change', () => {
+    const file = ui.csvFile.files?.[0];
+    if (file) void openCsvFile(file);
+  });
+  for (const select of [ui.csvX, ui.csvY, ui.csvXErr, ui.csvYErr, ui.csvWhere]) {
+    select.addEventListener('change', renderCsvPreview);
+  }
+  ui.csvImport.addEventListener('click', importCsvChoice);
+  ui.csvCancel.addEventListener('click', closeCsvChooser);
 
   document.querySelectorAll<HTMLInputElement>('input[name="fit-model"]').forEach((input) => {
     input.addEventListener('change', () => {
@@ -745,3 +916,13 @@ function initialize(): void {
 }
 
 initialize();
+
+// ---- offline (PWA) ---------------------------------------------------------------------------
+// The service worker (written by the build, see src/lib/pwa.ts) keeps every file
+// of the app, so it opens and works without a connection after the first
+// visit. Only in the built site: in development the files change all the time.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    // No offline copy (private window, blocked storage): the page still works online.
+  });
+}

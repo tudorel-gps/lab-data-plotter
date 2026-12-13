@@ -3,16 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f4f0e6" />
     <meta
       name="description"
       content="A free, private, client-side graph plotter for physics and electronics labs, with least-squares fits and a printable millimetre graph-paper guide."
     />
     <title>Lab Data Plotter — fits, graphs &amp; graph-paper guides</title>
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4652'/%3E%3Cpath d='M14 49V15M14 49h36' stroke='%23f4f0e6' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M20 41l9-11 8 5 11-17' fill='none' stroke='%23e07a4f' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='29' cy='30' r='3' fill='%23f4f0e6'/%3E%3Ccircle cx='37' cy='35' r='3' fill='%23f4f0e6'/%3E%3Ccircle cx='48' cy='18' r='3' fill='%23f4f0e6'/%3E%3C/svg%3E"
-    />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#1d4652" />
     <style id="print-page-style"></style>
   </head>
   <body>
@@ -53,6 +52,8 @@
             Paste your data, fit a line, export a clean plot — then print a millimetre
             grid with the axes already worked out for your graph paper.
           </p>
+          <p class="intro-role">The Lab data plotter does one thing: it analyses measurements, with fits that carry uncertainties, clean plots and a graph-paper guide.</p>
+          <p class="intro-not">What it does not do: calculations with units or formulas (that is Calc), LTspice simulation results (that is Plot).</p>
           <div class="intro-actions">
             <a class="button button-primary" href="#data">Start with data</a>
             <a class="button button-ghost" href="#guide">See the paper guide</a>
@@ -143,6 +144,34 @@
               </div>
             </div>
           </details>
+
+          <div class="file-panel" id="file-panel">
+            <div class="paste-actions">
+              <label class="button button-small button-soft file-button">
+                Open CSV file…
+                <input id="csv-file" class="sr-only" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" />
+              </label>
+              <span class="hint">For example a “CSV of the data in view” from <a href="https://plot.tefitzco.com" rel="noopener">Tefitzco Plot</a>. You choose the columns.</span>
+            </div>
+            <div class="csv-chooser" id="csv-chooser" hidden>
+              <p class="hint" id="csv-summary"></p>
+              <div class="csv-choice-grid">
+                <label class="field"><span>x</span><select id="csv-x"></select></label>
+                <label class="field"><span>y</span><select id="csv-y"></select></label>
+                <label class="field"><span>± δx</span><select id="csv-xerr"></select></label>
+                <label class="field"><span>± δy</span><select id="csv-yerr"></select></label>
+                <label class="field" id="csv-where-field"><span id="csv-where-label">Run</span><select id="csv-where"></select></label>
+              </div>
+              <div class="table-wrap csv-preview" tabindex="0" role="region" aria-label="First rows of the file">
+                <table id="csv-preview"></table>
+              </div>
+              <div class="paste-actions">
+                <button type="button" class="button button-small button-primary" id="csv-import">Use these columns</button>
+                <button type="button" class="button button-small button-quiet" id="csv-cancel">Cancel</button>
+                <span class="hint" id="csv-status" aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
 
           <div class="examples">
             <span>Try an example:</span>
@@ -294,6 +323,19 @@
 
             <div class="guide-warnings" id="guide-warnings" aria-live="polite"></div>
 
+            <details class="points-mm" id="points-mm-box">
+              <summary>Points in millimetres</summary>
+              <p class="hint">Measure from the bottom-left corner of the grid (the axis minima), to the nearest half millimetre.</p>
+              <div class="table-wrap points-mm-wrap" tabindex="0" role="region" aria-label="Points in millimetres">
+                <table id="points-mm">
+                  <thead>
+                    <tr><th scope="col">#</th><th scope="col" id="points-mm-x">x</th><th scope="col" id="points-mm-y">y</th><th scope="col">from left (mm)</th><th scope="col">from bottom (mm)</th></tr>
+                  </thead>
+                  <tbody id="points-mm-body"></tbody>
+                </table>
+              </div>
+            </details>
+
             <ol class="guide-steps">
               <li>Print at <strong>100% / actual size</strong>. Check that ten small squares measure 10 mm.</li>
               <li>Mark the axis values shown; label both axes with names and units.</li>
@@ -331,11 +373,28 @@
           Use <strong>Reset</strong> to erase them.
         </p>
       </section>
+      <section class="see-also" aria-labelledby="see-also-title">
+        <h2 id="see-also-title">See also</h2>
+        <p>The Tefitzco tools form a chain; each passes its data to the next as a CSV file:</p>
+        <ol class="chain">
+          <li>Filters: design a filter (a separate project)</li>
+          <li><a id="plot-link" href="https://plot.tefitzco.com">Plot: present LTspice simulations</a></li>
+          <li aria-current="page"><strong>Lab: analyse measurements (fits with uncertainties, graph paper)</strong> <span class="chain-here">(this tool)</span></li>
+          <li><a id="calc-link" href="https://calc.tefitzco.com">Calc: calculate with units, complex numbers and uncertainties</a> <span class="chain-next">next</span></li>
+        </ol>
+      </section>
     </main>
 
-    <footer class="site-footer">
-      <p>Lab Data Plotter · Free &amp; open source under the MIT licence.</p>
-      <p>Built for lab notebooks, not logins.</p>
+    <!-- The standard Tefitzco footer: keep it in every tool. -->
+    <footer class="site-footer foot">
+      <p>
+        <span>Made by Tefitzco</span> ·
+        <a href="mailto:contact@tefitzco.com">contact@tefitzco.com</a> ·
+        <a id="github-link" href="https://github.com/tudorel-gps/lab-data-plotter" rel="noopener">Source code on GitHub</a> ·
+        <a href="/LICENSE.txt">MIT license</a> ·
+        <a href="/THIRD_PARTY_LICENSES.txt">Third-party licenses</a>
+      </p>
+      <p>Runs entirely in your browser: your measurements never leave this page.</p>
     </footer>
 
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
