@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeGraphPaperPlan, planAxis, snapToMultiple } from './graphPaper';
+import { computeGraphPaperPlan, pointsInMm, planAxis, snapToMultiple } from './graphPaper';
 import type { PaperSettings } from '../types';
 
 const A4: PaperSettings = {
@@ -102,5 +102,29 @@ describe('computeGraphPaperPlan', () => {
     expect(plan.x.cmCount).toBeGreaterThan(0);
     expect(plan.y.cmCount).toBe(plan.x.cmCount);
     expect(plan.warnings.join(' ')).toMatch(/add data/i);
+  });
+});
+
+describe('points in millimetres', () => {
+  it('measures each point from the grid corner (worked by hand)', () => {
+    // x 1..5 s, y 2.1..10.1 V on A4 portrait (180 × 270 mm usable), axes from 0:
+    // x needs 5 s in 180 − 13 − 4 = 163 mm → 1 cm = 0.5 s (0.25 s would need 20 cm);
+    // y needs 10.1 V in 270 − 9 − 13 = 248 mm → 1 cm = 0.5 V (0.25 V would need 41 cm).
+    // So 1 mm = 0.05 s and 0.05 V: (3 s, 6.2 V) is 60 mm from the left and 124 mm up.
+    const points = [
+      { x: 1, y: 2.1 },
+      { x: 3, y: 6.2 },
+      { x: 5, y: 10.1 },
+    ];
+    const settings = { paper: 'A4' as const, orientation: 'portrait' as const, widthMm: 180, heightMm: 270, includeZeroX: true, includeZeroY: true };
+    const plan = computeGraphPaperPlan({ points, settings, hasData: true });
+    expect(plan.x.perCm).toBe(0.5);
+    expect(plan.y.perCm).toBe(0.5);
+    const mm = pointsInMm(plan, points);
+    expect(mm.map((p) => [Number(p.fromLeftMm.toFixed(6)), Number(p.fromBottomMm.toFixed(6))])).toEqual([
+      [20, 42],
+      [60, 124],
+      [100, 202],
+    ]);
   });
 });

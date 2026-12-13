@@ -235,3 +235,26 @@ export function formatScaleNumber(value: number): string {
   }
   return Number(value.toPrecision(5)).toString();
 }
+
+export interface PointMm {
+  x: number;
+  y: number;
+  /** Distance from the left edge of the grid (the x-axis minimum), in mm. */
+  fromLeftMm: number;
+  /** Distance from the bottom edge of the grid (the y-axis minimum), in mm. */
+  fromBottomMm: number;
+}
+
+/**
+ * Where each point goes on the printed grid: millimetres from the grid's
+ * left and bottom edges, which are the axis minima. With 1 cm = perCm units,
+ * a value v sits (v − min) / perMm mm from the edge.
+ */
+export function pointsInMm(plan: GraphPaperPlan, points: FitPoint[]): PointMm[] {
+  return points.map((p) => ({
+    x: p.x,
+    y: p.y,
+    fromLeftMm: (p.x - plan.x.min) / plan.x.perMm,
+    fromBottomMm: (p.y - plan.y.min) / plan.y.perMm,
+  }));
+}
