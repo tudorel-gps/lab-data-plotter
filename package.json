@@ -7,15 +7,18 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/licenses.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "licenses": "node scripts/licenses.mjs",
+    "lint": "oxlint --max-warnings 0 ."
   },
   "dependencies": {
     "katex": "^0.16.22"
   },
   "devDependencies": {
+    "oxlint": "^1.97.0",
     "typescript": "^5.8.3",
     "vite": "^7.0.0",
     "vitest": "^3.2.4"

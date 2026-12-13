@@ -181,13 +181,11 @@ function proportionalCore(points: FitPoint[], weighted: boolean): CoreLinearFit 
   if (points.length < 2) throw new Error('At least two data points are needed for a proportional fit.');
   let denominator = 0;
   let numerator = 0;
-  let S = 0;
   for (const point of points) {
     const w = weighted ? 1 / (point.yErr! ** 2) : 1;
     if (weighted && !hasUsableError(point)) throw new Error('Missing y-error for a weighted fit.');
     denominator += w * point.x * point.x;
     numerator += w * point.x * point.y;
-    S += w;
   }
   if (!(denominator > 0) || !Number.isFinite(denominator)) {
     throw new Error('The x values must not all be zero.');
