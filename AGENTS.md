@@ -67,10 +67,8 @@ Node 20.19+ or 22.12+ (CI uses 22).
 
 - **Differs from the family** (open tasks in tefitzco-calc
   `docs/ROADMAP.md`): English only, light theme only, no
-  CONTRIBUTING/CODE_OF_CONDUCT/SECURITY files, no `.gitattributes`, footer
-  links use absolute paths (`/LICENSE.txt`), the LICENSE names "Lab Data
-  Plotter contributors" instead of "Tefitzco" (changing a copyright holder
-  is the owner's decision, do not do it on your own).
+  CONTRIBUTING/CODE_OF_CONDUCT/SECURITY files, footer links use absolute
+  paths (`/LICENSE.txt`).
 
 ## The family rules (the same in every Tefitzco repository)
 
