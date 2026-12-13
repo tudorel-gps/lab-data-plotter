@@ -14,8 +14,9 @@ docs/CSV-FORMAT.md).
 
 ## Status
 
-Ready to publish on Cloudflare Pages (build `npm run build`, output
-`dist`, `NODE_VERSION` 22); lab.tefitzco.com is not online yet.
+Live at lab.tefitzco.com (Cloudflare Pages project `tefitzco-lab`,
+connected to GitHub `main`: every push deploys; build `npm run build`,
+output `dist`).
 Checked on 13 December 2026: 72 tests, lint and build pass; in a browser
 under the real CSP: a known linear regression (unweighted and weighted)
 matches a Python reference; the graph-paper guide's scale and the points
