@@ -13,7 +13,7 @@ export interface ParsedPaste {
 
 export type PasteResult = { ok: true; data: ParsedPaste } | { ok: false; error: string };
 
-type Delimiter = '\t' | ',' | ';' | ' ';
+export type Delimiter = '\t' | ',' | ';' | ' ';
 
 function countDelimiter(line: string, delimiter: string): number {
   let count = 0;
@@ -33,7 +33,7 @@ function countDelimiter(line: string, delimiter: string): number {
   return count;
 }
 
-function detectDelimiter(lines: string[]): Delimiter {
+export function detectDelimiter(lines: string[]): Delimiter {
   const sample = lines.slice(0, 12);
   const counts = {
     '\t': 0,
@@ -53,7 +53,7 @@ function detectDelimiter(lines: string[]): Delimiter {
   return ' ';
 }
 
-function splitLine(line: string, delimiter: Delimiter): string[] {
+export function splitLine(line: string, delimiter: Delimiter): string[] {
   if (delimiter === ' ') return line.trim().split(/\s+/);
   const cells: string[] = [];
   let current = '';
@@ -78,7 +78,7 @@ function splitLine(line: string, delimiter: Delimiter): string[] {
   return cells;
 }
 
-function numericCell(text: string, delimiter: Delimiter): number | null {
+export function numericCell(text: string, delimiter: Delimiter): number | null {
   let value = text.trim().replace(/\u2212/g, '-');
   if (!value) return null;
   if (delimiter !== ',' && value.includes(',') && !value.includes('.')) {
@@ -87,11 +87,11 @@ function numericCell(text: string, delimiter: Delimiter): number | null {
   return parseNumericInput(value);
 }
 
-function looksNumeric(text: string, delimiter: Delimiter): boolean {
+export function looksNumeric(text: string, delimiter: Delimiter): boolean {
   return text.trim() === '' || numericCell(text, delimiter) !== null;
 }
 
-function parseLabel(text: string): { name: string; unit: string } {
+export function parseLabel(text: string): { name: string; unit: string } {
   const trimmed = text.trim();
   if (!trimmed) return { name: '', unit: '' };
   const bracketed = trimmed.match(/^(.*?)\s*\[([^\]]*)\]\s*$/);
