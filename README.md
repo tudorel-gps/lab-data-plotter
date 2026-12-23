@@ -7,7 +7,9 @@ Paste measurements, fit a curve, export a clean SVG or PNG, and print a
 millimetre graph‑paper guide whose axes are already scaled for you.
 
 Repository: **<https://github.com/tudorel-gps/lab-data-plotter>**  
-Deployment target: **<https://lab.tefitzco.com>**
+Live version: **<https://lab.tefitzco.com>**
+
+Part of the [Tefitzco tools](https://github.com/tudorel-gps/tefitzco-hub).
 
 ## Role in the ecosystem
 
@@ -17,7 +19,7 @@ The Tefitzco tools form a chain. Each does one job and passes its data to the ne
 filters → plot → lab → calc
 ```
 
-- Filters: design a filter (a separate project, made by someone else).
+- [Filter Studio](https://filters.tefitzco.com): design a filter: component values and the frequency response.
 - [Tefitzco Plot](https://plot.tefitzco.com): present LTspice simulation results as report-ready plots.
 - **Lab data plotter**: analyse measurements: fits with uncertainties, plots, a millimetre graph-paper guide. ← this tool
 - [Tefitzco Calc](https://calc.tefitzco.com): calculate: formulas, units, complex numbers, uncertainties; plots only of functions and small tables.
