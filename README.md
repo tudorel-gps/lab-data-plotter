@@ -7,7 +7,9 @@ Paste measurements, fit a curve, export a clean SVG or PNG, and print a
 millimetre graph‑paper guide whose axes are already scaled for you.
 
 Repository: **<https://github.com/tudorel-gps/lab-data-plotter>**  
-Deployment target: **<https://lab.tefitzco.com>**
+Live version: **<https://lab.tefitzco.com>**
+
+Part of the [Tefitzco tools](https://github.com/tudorel-gps/tefitzco-hub).
 
 ## Role in the ecosystem
 
