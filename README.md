@@ -9,7 +9,7 @@ millimetre graph‑paper guide whose axes are already scaled for you.
 Repository: **<https://github.com/tudorel-gps/lab-data-plotter>**  
 Live version: **<https://lab.tefitzco.com>**
 
-Part of the [Tefitzco tools](https://github.com/tudorel-gps/tefitzco-hub).
+Part of the [Tefitzco tools](https://tefitzco.com).
 
 ## Role in the ecosystem
 
