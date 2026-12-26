@@ -61,7 +61,8 @@ export a CSV and open it here with **Open CSV file…**).
   connection; it can be installed as an app.
 - **Autosave** — state is kept in `localStorage` inside `try`/`catch`. Reset
   clears everything. No cookies or accounts, and no network requests apart
-  from Tefitzco's cookieless visit counts (see `public/privacy.html`).
+  from cookie-free visit statistics (tefitzco-track and Cloudflare Web
+  Analytics; see `public/privacy.html`).
 
 ## Development
 
