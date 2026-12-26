@@ -4,6 +4,7 @@ import './style.css';
 import type { AppState, DataRow, FitModel, FitPoint, PaperSize } from './types';
 import { FIT_MODELS } from './types';
 import { collectPoints } from './lib/points';
+import { initFeedback } from './lib/feedback';
 import { parsePastedData, type ParsedPaste } from './lib/csv';
 import { defaultChoice, fewValues, parseCsvTable, selectColumns, type ColumnChoice, type CsvTable } from './lib/csvTable';
 import { blankRow, EXAMPLES, exampleDataset } from './lib/datasets';
@@ -916,6 +917,8 @@ function initialize(): void {
 }
 
 initialize();
+
+initFeedback('Lab Data Plotter');
 
 // ---- offline (PWA) ---------------------------------------------------------------------------
 // The service worker (written by the build, see src/lib/pwa.ts) keeps every file

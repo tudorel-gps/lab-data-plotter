@@ -7,6 +7,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- "Feedback" link in the footer: a small panel with an email link (subject and
+  an empty template) and the address to copy. Nothing is sent by the page.
 - **Open CSV file…**: opens a CSV file in the shared Tefitzco CSV format
   (for example an export from Tefitzco Plot), with a preview, a choice of
   x, y, ±x and ±y columns, and a choice of run for `.step` exports. Tested
