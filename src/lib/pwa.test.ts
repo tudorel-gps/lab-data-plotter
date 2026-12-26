@@ -24,12 +24,12 @@ describe('precache list', () => {
       'LICENSE.txt',
     ]);
     expect(files).toEqual([
+      './',
       'LICENSE.txt',
       'assets/KaTeX_Main-Regular-x.woff2',
       'assets/index-abc.js',
       'assets/index-def.css',
       'icon-192.png',
-      'index.html',
       'manifest.webmanifest',
     ]);
   });
@@ -38,7 +38,7 @@ describe('precache list', () => {
 // ---- a tiny service worker host ------------------------------------------------------------
 
 class FakeResponse {
-  constructor(readonly body: string, readonly ok = true) {}
+  constructor(readonly body: string, readonly ok = true, readonly redirected = false) {}
 }
 
 /** What the worker's handlers receive: waitUntil/respondWith, plus the request for fetch. */
@@ -56,14 +56,15 @@ function host(network: Record<string, string>, online = true) {
     const p = path(r) || 'index.html'; // the server answers / with index.html
     if (!online) throw new TypeError('offline');
     if (!(p in network)) return new FakeResponse('not found', false);
-    return new FakeResponse(network[p] ?? '');
+    // Cloudflare redirects /index.html to /; browsers refuse a redirected response for a page.
+    return new FakeResponse(network[p] ?? '', true, path(r) === 'index.html');
   };
   const cacheFor = (name: string) => {
     const m = stores.get(name) ?? new Map<string, FakeResponse>();
     stores.set(name, m);
     return {
       addAll: async (list: string[]) => {
-        for (const f of list) m.set(f, await fetchFake(f));
+        for (const f of list) m.set(path(f), await fetchFake(f));
       },
       match: async (r: string | { url: string }) => m.get(path(r)),
     };
@@ -104,7 +105,7 @@ function host(network: Record<string, string>, online = true) {
 const request = (p: string, mode = 'no-cors', method = 'GET') => ({ url: `https://calc.test/${p}`, mode, method });
 
 describe('service worker', () => {
-  const files = ['index.html', 'assets/app.js'];
+  const files = precacheList(['index.html', 'assets/app.js']);
   const network = { 'index.html': '<html>v1</html>', 'assets/app.js': 'app v1', 'other.txt': 'from the network' };
 
   it('is valid JavaScript and names its cache after the build', () => {
@@ -117,7 +118,7 @@ describe('service worker', () => {
     const h = host(network);
     h.load(serviceWorkerSource(files, 'v1'));
     await h.dispatch('install');
-    expect([...h.stores.get(CACHE_PREFIX + 'v1')!.keys()]).toEqual(files);
+    expect([...h.stores.get(CACHE_PREFIX + 'v1')!.keys()]).toEqual(['', 'assets/app.js']); // '' is the page, /
   });
 
   it('activate removes caches of older builds and leaves other caches alone', async () => {
@@ -130,7 +131,7 @@ describe('service worker', () => {
     expect([...h.stores.keys()].sort()).toEqual(['someone-else', CACHE_PREFIX + 'v2']);
   });
 
-  it('offline, opening the page serves the stored index.html; online, the page comes from the network', async () => {
+  it('offline, opening the page serves the stored page, not a redirect; online, the page comes from the network', async () => {
     const server = { ...network };
     const h = host(server);
     h.load(serviceWorkerSource(files, 'v1'));
@@ -141,6 +142,7 @@ describe('service worker', () => {
     h.setOnline(false);
     const offline = await h.dispatch('fetch', { request: request('some/deep/link', 'navigate') });
     expect(offline?.body).toBe('<html>v1</html>');
+    expect(offline?.redirected).toBe(false);
   });
 
   it('files come from the cache first, and from the network when not stored', async () => {

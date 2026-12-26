@@ -6,16 +6,23 @@
 // - On install, every file in the list is stored in a cache named after the
 //   build, and the new worker takes over at once (skipWaiting + claim).
 // - Pages (navigations) come from the network first, so a new version shows
-//   as soon as you are online; offline, the stored index.html is used.
+//   as soon as you are online; offline, the stored page is used.
 // - Everything else comes from the cache first (file names carry a content
 //   hash, so a stored file never goes stale), then from the network.
 // - On activation, caches of older builds are deleted.
+
+/**
+ * The page is stored under its address, not as index.html: Cloudflare redirects
+ * /index.html to /, and browsers refuse a redirected response for a page.
+ */
+const PAGE = './';
 
 /** Files the worker stores: everything except server files and font formats no current browser needs. */
 export function precacheList(files: string[]): string[] {
   return files
     .filter((f) => f !== '_headers' && f !== 'sw.js' && !f.endsWith('.map'))
     .filter((f) => !/\.(woff|ttf)$/.test(f)) // KaTeX ships woff2, woff and ttf; every current browser takes woff2
+    .map((f) => (f === 'index.html' ? PAGE : f))
     .sort();
 }
 
@@ -47,7 +54,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.open(CACHE).then((cache) => cache.match('index.html')).then((hit) => hit || Response.error())),
+      fetch(request).catch(() => caches.open(CACHE).then((cache) => cache.match(${JSON.stringify(PAGE)})).then((hit) => hit || Response.error())),
     );
     return;
   }

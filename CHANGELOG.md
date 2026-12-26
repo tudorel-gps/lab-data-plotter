@@ -28,4 +28,6 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- Offline mode works on the live site: the page is stored as `./`, because
+  Cloudflare redirects `/index.html` and browsers refuse a redirected page.
 - An unused variable in the proportional fit (`src/lib/math.ts`).
