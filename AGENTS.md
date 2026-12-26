@@ -76,8 +76,13 @@ Node 20.19+ or 22.12+ (CI uses 22).
   it goes there. The family, its statuses and the "see also" links are
   listed in `tefitzco-hub/src/data/tools.json` and `docs/ECOSYSTEM.md`.
 - **Static site, privacy first.** Vite + TypeScript, no backend, no
-  accounts, no cookies, no analytics, no external requests (no CDNs, web
-  fonts or APIs). Data stays in the browser. `public/_headers` holds a
+  accounts, no cookies, no external requests (no CDNs, web fonts or APIs).
+  The exceptions are Tefitzco's own cookieless analytics, tefitzco-track
+  (`https://track.tefitzco.com/t.js`, allowed in the CSP), and Cloudflare Web
+  Analytics, which Cloudflare injects at the edge for the tefitzco.com zone
+  (`static.cloudflareinsights.com` and `cloudflareinsights.com`, allowed in the
+  CSP): no other analytics,
+  and keep `public/privacy.html` accurate. Data stays in the browser. `public/_headers` holds a
   strict Content Security Policy; keep it strict (no inline scripts, no
   `unsafe-eval`; `style-src 'unsafe-inline'` only where a library needs it
   and the file says why).

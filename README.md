@@ -62,7 +62,9 @@ export a CSV and open it here with **Open CSV file…**).
   browser (a service worker written by the build) and opens without a
   connection; it can be installed as an app.
 - **Autosave** — state is kept in `localStorage` inside `try`/`catch`. Reset
-  clears everything. No cookies, accounts, analytics, or network requests.
+  clears everything. No cookies or accounts, and no network requests apart
+  from cookie-free visit statistics (tefitzco-track and Cloudflare Web
+  Analytics; see `public/privacy.html`).
 
 ## Development
 
